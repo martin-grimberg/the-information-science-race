@@ -27,7 +27,7 @@ export const RULES = {
   trackSeed: 20262027, // זרע קבוע: המסלול זהה לכולם
 };
 
-// שבעת שלבי המסע. צבעים: שמיים/רקע, מסלול, קווי נתיבים
+// שבעת שלבי המסע, מבוקר ועד לילה חגיגי. צבעי דשא, שביל, קווים, שוליים, טקסט ובניינים
 export const STAGES = [
   {
     name: "שנה א', סמסטר א",
@@ -36,7 +36,7 @@ export const STAGES = [
       { label: "מערכת שעות", icon: "📅" },
       { label: "חניה", icon: "🚗" },
     ],
-    theme: { bg: "#bfe3ff", road: "#e9f2e3", lane: "#b7c9ad", edge: "#7fb069" },
+    theme: { lawn: "#87CD7D", road: "#F5FAF0", lane: "#BFD9B4", edge: "#006937", ink: "#00280F", building: "#F5FAF0", window: "#78CDE6", tree: "#006937", night: false },
   },
   {
     name: "שנה א', סמסטר ב",
@@ -45,7 +45,7 @@ export const STAGES = [
       { label: "שגיאת קומפילציה", icon: "⚠️" },
       { label: "מועד ב'", icon: "📝" },
     ],
-    theme: { bg: "#d6ecff", road: "#e4e8ef", lane: "#b3bccb", edge: "#6c7a91" },
+    theme: { lawn: "#7DC473", road: "#EEF5E8", lane: "#B5D2AA", edge: "#006937", ink: "#00280F", building: "#E9F1E4", window: "#78CDE6", tree: "#00602F", night: false },
   },
   {
     name: "שנה ב', סמסטר א",
@@ -54,7 +54,7 @@ export const STAGES = [
       { label: "עומס קורסים", icon: "📚" },
       { label: "עבודה קבוצתית", icon: "👥" },
     ],
-    theme: { bg: "#fff3c4", road: "#f3e6d0", lane: "#d4bf9a", edge: "#a0794b" },
+    theme: { lawn: "#75BD6B", road: "#F3F1E2", lane: "#CFCB9E", edge: "#887029", ink: "#00280F", building: "#F5FAF0", window: "#E5DC8D", tree: "#005A2C", night: false },
   },
   {
     name: "שנה ב', סמסטר ב",
@@ -63,7 +63,7 @@ export const STAGES = [
       { label: "באג לפני הגשה", icon: "🐛" },
       { label: "צ'טבוט שממציא תשובות", icon: "🤖" },
     ],
-    theme: { bg: "#ffd9a8", road: "#f6e2cc", lane: "#d9b48c", edge: "#c27a3a" },
+    theme: { lawn: "#5FA85A", road: "#EFE7CC", lane: "#D2C08A", edge: "#887029", ink: "#00280F", building: "#F3EBD3", window: "#EAB941", tree: "#004E26", night: false },
   },
   {
     name: "שנה ג', סמסטר א",
@@ -72,7 +72,7 @@ export const STAGES = [
       { label: "מתקפת סייבר", icon: "💀" },
       { label: "השרת נפל", icon: "🔥" },
     ],
-    theme: { bg: "#6b5b95", road: "#3d3a5c", lane: "#5f5a8a", edge: "#f2c14e" },
+    theme: { lawn: "#006937", road: "#2F5A42", lane: "#4F7B60", edge: "#EAB941", ink: "#F5FAF0", building: "#004128", window: "#EAB941", tree: "#004128", night: true },
   },
   {
     name: "שנה ג', סמסטר ב",
@@ -81,22 +81,37 @@ export const STAGES = [
       { label: "סמינריון", icon: "📖" },
       { label: "הגשת פרויקט גמר", icon: "⏰" },
     ],
-    theme: { bg: "#1f2340", road: "#2b3054", lane: "#454b7d", edge: "#8ea8ff" },
+    theme: { lawn: "#00280F", road: "#13392A", lane: "#2E5844", edge: "#EAB941", ink: "#F5FAF0", building: "#001A0A", window: "#EAB941", tree: "#003A1A", night: true },
   },
   {
     name: "טקס הסיום",
     short: "טקס הסיום",
     obstacles: [],
-    theme: { bg: "#120f2e", road: "#2a1f4f", lane: "#5b3f8f", edge: "#ffd166" },
+    theme: { lawn: "#00280F", road: "#004128", lane: "#887029", edge: "#EAB941", ink: "#F5FAF0", building: "#001A0A", window: "#E5DC8D", tree: "#003A1A", night: true },
   },
 ];
 
+// פלטת הצבעים של בר-אילן (בלי לוגו)
+export const COLORS = {
+  green: "#004128", // ירוק בר-אילן, ראשי
+  mint: "#F5FAF0", // לבן מנטה
+  darkGreen: "#00280F", // ירוק כהה
+  sky: "#78CDE6", // תכלת
+  brightGreen: "#87CD7D", // ירוק בהיר
+  midGreen: "#006937", // ירוק בינוני
+  goldDark: "#887029",
+  gold: "#EAB941",
+  goldLight: "#E5DC8D",
+  graphite: "#474A51", // אפור גרפיט
+  danger: "#D64545", // מסגרת המכשולים בלבד
+};
+
 // סוגי קלפים וצבעיהם
 export const CARD_TYPES = {
-  dept: { label: null, color: "#2b6cb0", text: "#ffffff" },
-  seminar: { label: "סמינריון", color: "#b7791f", text: "#ffffff" },
-  general: { label: "קורס כללי", color: "#2c7a7b", text: "#ffffff" },
-  worlds: { label: "קורס עולמות", color: "#805ad5", text: "#ffffff" },
+  dept: { label: null, color: COLORS.midGreen, text: COLORS.mint },
+  seminar: { label: "סמינריון", color: COLORS.brightGreen, text: COLORS.darkGreen },
+  general: { label: "קורס כללי", color: COLORS.sky, text: COLORS.darkGreen },
+  worlds: { label: "קורס עולמות", color: COLORS.graphite, text: COLORS.mint },
 };
 
 // קורסי המחלקה לפי סמסטר. prereqs: מזהים של קורסים קודמים

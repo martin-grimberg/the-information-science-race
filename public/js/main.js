@@ -1,5 +1,5 @@
 // ניהול המסכים, הכינוי, לולאת המשחק והקלט
-import { TEXTS, STAGES, RULES, RULES_SCREEN } from "./content.js";
+import { TEXTS, STAGES, RULES, RULES_SCREEN, COLORS } from "./content.js";
 import { GameRun } from "./game.js";
 import { Renderer } from "./render.js";
 import { initFirebase, saveScore, loadBoard } from "./leaderboard.js";
@@ -180,15 +180,15 @@ function handleEvents() {
   for (const ev of run.events.splice(0)) {
     if (ev.type === "course") {
       showToast(`${TEXTS.collected} ${ev.name}`, `${ev.credits} נ"ז${ev.bonus ? ` · ${TEXTS.prereqToast}` : ""}`, ev.points);
-      renderer.addFloater(`+${ev.points}`, ev.bonus ? "#ffd166" : "#ffffff");
-    } else if (ev.type === "score") renderer.addFloater(`+${ev.points}`, "#fff8d6");
-    else if (ev.type === "coffee") renderer.addFloater("☕", "#f6d7b0");
-    else if (ev.type === "shield") renderer.addFloater(TEXTS.shieldToast, "#f6d7b0");
+      renderer.addFloater(`+${ev.points}`, COLORS.gold);
+    } else if (ev.type === "score") renderer.addFloater(`+${ev.points}`, COLORS.gold);
+    else if (ev.type === "coffee") renderer.addFloater("☕\uFE0F", COLORS.goldLight);
+    else if (ev.type === "shield") renderer.addFloater(TEXTS.shieldToast, COLORS.goldLight);
     else if (ev.type === "hit") {
-      renderer.addFloater("💥", "#ff6b6b");
+      renderer.addFloater("💥", COLORS.danger);
       if (navigator.vibrate) navigator.vibrate(80);
-    } else if (ev.type === "extraSeminar") renderer.addFloater(TEXTS.extraSeminar, "#e2e8f0");
-    else if (ev.type === "finish") renderer.addFloater(`+${ev.points}`, "#ffd166");
+    } else if (ev.type === "extraSeminar") renderer.addFloater(TEXTS.extraSeminar, COLORS.goldLight);
+    else if (ev.type === "finish") renderer.addFloater(`+${ev.points}`, COLORS.gold);
   }
   const stage = run.stageIndex;
   if (stage !== lastStage) {
@@ -330,6 +330,16 @@ document.addEventListener("click", (e) => {
 // לבדיקות אוטומטיות בשרת מקומי בלבד. לא קיים באתר המפורסם
 if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
   Object.defineProperty(window, "__race", { get: () => ({ run, paused, screen: currentScreen }) });
+}
+
+// כשגופן Rubik נטען, מציירים מחדש את הקלפים ואת ציורי מסך החוקים
+if (document.fonts) {
+  document.fonts.load('700 16px "Rubik"').then(() => document.fonts.ready).then(() => {
+    renderer.cardCache.clear();
+    if (currentScreen === "rules") {
+      for (const pv of rulesList.querySelectorAll("canvas")) new Renderer(pv).drawPreview(pv.dataset.preview);
+    }
+  }).catch(() => { /* בלי הגופן: נשארים עם גופן המערכת */ });
 }
 
 // מתחברים ל-Firebase ברקע כבר בטעינה, כדי שהשמירה בסוף תהיה מהירה
