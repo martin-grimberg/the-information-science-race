@@ -187,6 +187,8 @@ export const TEXTS = {
   hudScore: "ניקוד",
   hudCredits: "נ\"ז",
   exams: "תקופת מבחנים!",
+  examsSub: "מהר יותר וצפוף יותר",
+  extraSeminar: "סמינריון נוסף – לא נספר",
   paused: "המשחק מושהה",
   resume: "ממשיכים",
   pause: "השהיה",
@@ -210,6 +212,6 @@ export const TEXTS = {
   boardCredits: "נ\"ז",
   summary: "סיכום של חבר",
   coffee: "קפה",
-  prereqToast: "+20 דרישות קדם",
+  prereqToast: "בונוס דרישות קדם!",
   shieldToast: "הקפה הציל אותך!",
 };

@@ -1,8 +1,11 @@
-// ניהול המסכים, הכינוי והמעבר בין פתיחה, משחק, סיום ולוח מובילים
-import { TEXTS, STAGES } from "./content.js";
+// ניהול המסכים, הכינוי, לולאת המשחק והקלט
+import { TEXTS, STAGES, RULES } from "./content.js";
+import { GameRun } from "./game.js";
+import { Renderer } from "./render.js";
 
 const $ = (id) => document.getElementById(id);
 const NICK_KEY = "race.nickname";
+const BEST_KEY = "race.best";
 
 // מילוי טקסטים מתוך content.js. textContent בלבד
 for (const el of document.querySelectorAll("[data-text]")) {
@@ -34,8 +37,15 @@ export function cleanNickname(raw) {
   return nick;
 }
 
+function storageGet(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function storageSet(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* מצב פרטי */ }
+}
+
 const nickInput = $("nickname");
-nickInput.value = localStorage.getItem(NICK_KEY) ?? "";
+nickInput.value = storageGet(NICK_KEY) ?? "";
 
 let nickname = "";
 
@@ -51,14 +61,156 @@ $("start-form").addEventListener("submit", (e) => {
   }
   err.hidden = true;
   nickname = nick;
-  try { localStorage.setItem(NICK_KEY, nick); } catch { /* מצב פרטי */ }
+  storageSet(NICK_KEY, nick);
   startRun();
 });
 
+// ---------- לולאת המשחק ----------
+const canvas = $("game-canvas");
+const renderer = new Renderer(canvas);
+let run = null;
+let paused = false;
+let lastTime = 0;
+let rafId = 0;
+let lastStage = -1;
+let lastExam = false;
+let endTimer = 0;
+const hud = { score: -1, credits: -1, energy: -1, coffee: null };
+
+function layout() {
+  if (currentScreen !== "game") return;
+  renderer.resize(document.querySelector(".hud").offsetHeight);
+}
+window.addEventListener("resize", layout);
+
 function startRun() {
+  cancelAnimationFrame(rafId);
+  clearTimeout(endTimer);
+  run = new GameRun();
+  paused = false;
+  lastStage = -1;
+  lastExam = false;
+  Object.assign(hud, { score: -1, credits: -1, energy: -1, coffee: null });
+  renderer.floaters = [];
+  $("pause-overlay").hidden = true;
   showScreen("game");
-  $("hud-stage").textContent = STAGES[0].name;
-  // מנוע המשחק יחובר בשלב 2
+  layout();
+  updateHud();
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(frame);
+}
+
+function frame(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
+  if (!paused && run && !run.over) run.update(dt);
+  if (run) {
+    handleEvents();
+    updateHud();
+    renderer.draw(run, paused ? 0 : dt);
+  }
+  if (run && run.over && !endTimer) {
+    endTimer = setTimeout(() => showEnd(run.result()), run.finished ? 1600 : 1100);
+  }
+  if (currentScreen === "game") rafId = requestAnimationFrame(frame);
+}
+
+function handleEvents() {
+  for (const ev of run.events.splice(0)) {
+    if (ev.type === "course") {
+      renderer.addFloater(`+${ev.points}`, ev.bonus ? "#ffd166" : "#ffffff");
+      if (ev.bonus) renderer.addFloater(TEXTS.prereqToast, "#ffd166");
+    } else if (ev.type === "score") renderer.addFloater(`+${ev.points}`, "#fff8d6");
+    else if (ev.type === "coffee") renderer.addFloater("☕", "#f6d7b0");
+    else if (ev.type === "shield") renderer.addFloater(TEXTS.shieldToast, "#f6d7b0");
+    else if (ev.type === "hit") {
+      renderer.addFloater("💥", "#ff6b6b");
+      if (navigator.vibrate) navigator.vibrate(80);
+    } else if (ev.type === "extraSeminar") renderer.addFloater(TEXTS.extraSeminar, "#e2e8f0");
+    else if (ev.type === "finish") renderer.addFloater(`+${ev.points}`, "#ffd166");
+  }
+  const stage = run.stageIndex;
+  if (stage !== lastStage) {
+    lastStage = stage;
+    const sub = stage === STAGES.length - 1 ? "🎓" : null;
+    renderer.showBanner(STAGES[stage].name, sub);
+  }
+  if (run.exam && !lastExam) renderer.showBanner(TEXTS.exams, TEXTS.examsSub);
+  lastExam = run.exam;
+}
+
+function updateHud() {
+  if (run.score !== hud.score) $("hud-score").textContent = (hud.score = run.score);
+  if (run.credits !== hud.credits) $("hud-credits").textContent = (hud.credits = run.credits);
+  if (run.energy !== hud.energy) {
+    hud.energy = run.energy;
+    const el = $("hud-energy");
+    el.textContent = "⚡\uFE0F".repeat(Math.max(0, run.energy)) + "·".repeat(RULES.startEnergy - Math.max(0, run.energy));
+    el.setAttribute("aria-label", `אנרגיה ${run.energy} מתוך ${RULES.startEnergy}`);
+  }
+  if (run.coffee !== hud.coffee) $("hud-coffee").hidden = !(hud.coffee = run.coffee);
+  const stageName = STAGES[run.stageIndex].name;
+  if ($("hud-stage").textContent !== stageName) $("hud-stage").textContent = stageName;
+  $("hud-exams").hidden = !run.exam;
+}
+
+// ---------- קלט ----------
+// חץ ימינה מזיז את הדמות ימינה על המסך, ללא קשר לכיוון הכתיבה
+document.addEventListener("keydown", (e) => {
+  if (currentScreen !== "game" || !run) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    e.preventDefault();
+    if (!paused) run.move(e.key === "ArrowRight" ? +1 : -1);
+  } else if (e.key === "Escape" || e.key === "p" || e.key === "P" || e.key === " ") {
+    e.preventDefault();
+    if (paused) resume(); else pause();
+  }
+});
+
+// טלפון: הקשה על הצד הימני או השמאלי של המסך
+$("screen-game").addEventListener("pointerdown", (e) => {
+  if (!run || paused || run.over) return;
+  if (e.target.closest("button, .overlay")) return;
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  run.move(e.clientX >= rect.left + rect.width / 2 ? +1 : -1);
+});
+$("screen-game").addEventListener("contextmenu", (e) => e.preventDefault());
+
+function pause() {
+  if (!run || run.over || paused) return;
+  paused = true;
+  $("pause-overlay").hidden = false;
+  $("btn-resume").focus();
+}
+function resume() {
+  if (!paused) return;
+  paused = false;
+  $("pause-overlay").hidden = true;
+  lastTime = performance.now();
+}
+$("btn-pause").addEventListener("click", pause);
+$("btn-resume").addEventListener("click", resume);
+
+// המשחק נעצר כשעוברים ללשונית אחרת או לחלון אחר
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+window.addEventListener("blur", pause);
+
+// ---------- סיום ----------
+function showEnd(result) {
+  endTimer = 0;
+  const prevBest = Number(storageGet(BEST_KEY)) || 0;
+  const best = Math.max(prevBest, result.score);
+  storageSet(BEST_KEY, String(best));
+
+  $("end-title").textContent = result.honors ? TEXTS.endHonors : result.finished ? TEXTS.endFinished : TEXTS.endOut;
+  $("end-score").textContent = result.score;
+  $("end-credits").textContent = `${result.credits} / 128`;
+  $("end-stage").textContent = STAGES[result.stage - 1].name;
+  $("end-best").textContent = best;
+  $("save-status").textContent = "";
+  showScreen("end");
+  document.querySelector('#screen-end [data-action="again"]').focus();
 }
 
 document.addEventListener("click", (e) => {
@@ -69,3 +221,8 @@ document.addEventListener("click", (e) => {
   else if (action === "back") showScreen(previousScreen === "board" ? "start" : previousScreen);
   else if (action === "again") startRun();
 });
+
+// לבדיקות אוטומטיות בשרת מקומי בלבד. לא קיים באתר המפורסם
+if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+  Object.defineProperty(window, "__race", { get: () => ({ run, paused, screen: currentScreen }) });
+}
