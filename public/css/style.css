@@ -19,7 +19,7 @@ html, body {
   -webkit-text-size-adjust: 100%;
 }
 
-body { background: var(--bg); min-height: 100dvh; }
+body { background: var(--bg) fixed; min-height: 100dvh; }
 
 .screen {
   display: none;
@@ -40,6 +40,38 @@ body { background: var(--bg); min-height: 100dvh; }
   text-align: center;
 }
 .panel.small { max-width: 300px; }
+.panel.wide { max-width: 600px; }
+
+.links { display: flex; justify-content: center; gap: 4px; }
+.links .btn { width: auto; }
+
+/* מסך החוקים */
+.rules-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 8px 14px;
+  text-align: start;
+}
+.rules-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #e4e6f0;
+}
+.rules-list strong { display: block; font-size: 1rem; margin-bottom: 2px; }
+.rules-list p { margin: 0; font-size: 0.9rem; line-height: 1.4; color: var(--muted); }
+.rule-preview { flex: none; width: 96px; height: 96px; }
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -8px -8px;
+  padding: 2px 8px 10px;
+  background: var(--paper);
+}
 
 h1 { margin: 4px 0; font-size: 2rem; }
 h2 { margin: 4px 0 14px; font-size: 1.5rem; }

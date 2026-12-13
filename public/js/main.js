@@ -1,5 +1,5 @@
 // ניהול המסכים, הכינוי, לולאת המשחק והקלט
-import { TEXTS, STAGES, RULES } from "./content.js";
+import { TEXTS, STAGES, RULES, RULES_SCREEN } from "./content.js";
 import { GameRun } from "./game.js";
 import { Renderer } from "./render.js";
 import { initFirebase, saveScore, loadBoard } from "./leaderboard.js";
@@ -50,21 +50,54 @@ nickInput.value = storageGet(NICK_KEY) ?? "";
 
 let nickname = "";
 
-$("start-form").addEventListener("submit", (e) => {
-  e.preventDefault();
+// בודק את הכינוי שבשדה. אם אינו תקין, חוזר למסך הפתיחה ומציג שגיאה
+function acceptNickname() {
   const nick = cleanNickname(nickInput.value);
   const err = $("nickname-error");
   if (!nick) {
+    showScreen("start");
     err.textContent = TEXTS.nicknameError;
     err.hidden = false;
     nickInput.focus();
-    return;
+    return false;
   }
   err.hidden = true;
   nickname = nick;
   storageSet(NICK_KEY, nick);
-  startRun();
+  return true;
+}
+
+// המשחק מתחיל במסך החוקים, ומשם יוצאים לדרך
+$("start-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (acceptNickname()) showRules();
 });
+
+// ---------- מסך החוקים ----------
+const rulesList = $("rules-list");
+for (const rule of RULES_SCREEN) {
+  const li = document.createElement("li");
+  const pv = document.createElement("canvas");
+  pv.className = `rule-preview preview-${rule.preview}`;
+  pv.dataset.preview = rule.preview;
+  pv.setAttribute("aria-hidden", "true");
+  const body = document.createElement("div");
+  const title = document.createElement("strong");
+  title.textContent = rule.title;
+  const text = document.createElement("p");
+  text.textContent = rule.text;
+  body.append(title, text);
+  li.append(pv, body);
+  rulesList.append(li);
+}
+
+function showRules() {
+  showScreen("rules");
+  for (const pv of rulesList.querySelectorAll("canvas")) {
+    new Renderer(pv).drawPreview(pv.dataset.preview);
+  }
+  $("btn-go").focus();
+}
 
 // ---------- לולאת המשחק ----------
 const canvas = $("game-canvas");
@@ -264,6 +297,8 @@ document.addEventListener("click", (e) => {
   if (!btn) return;
   const action = btn.dataset.action;
   if (action === "board") showBoard();
+  else if (action === "rules") showRules();
+  else if (action === "go") { if (acceptNickname()) startRun(); }
   else if (action === "back") showScreen(previousScreen === "board" ? "start" : previousScreen);
   else if (action === "again") startRun();
 });

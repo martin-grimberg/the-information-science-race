@@ -23,7 +23,23 @@
         <p id="nickname-error" class="error" role="alert" hidden></p>
         <button type="submit" class="btn primary" data-text="start"></button>
       </form>
-      <button type="button" class="btn link" data-action="board" data-text="leaderboard"></button>
+      <div class="links">
+        <button type="button" class="btn link" data-action="rules" data-text="howToPlay"></button>
+        <button type="button" class="btn link" data-action="board" data-text="leaderboard"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- חוקים -->
+  <section id="screen-rules" class="screen" aria-labelledby="rules-title">
+    <div class="panel wide">
+      <h2 id="rules-title" data-text="rulesTitle"></h2>
+      <p class="subtitle" data-text="rulesIntro"></p>
+      <ul id="rules-list" class="rules-list"></ul>
+      <div class="sticky-actions">
+        <button type="button" id="btn-go" class="btn primary" data-action="go" data-text="go"></button>
+        <button type="button" class="btn" data-action="back" data-text="back"></button>
+      </div>
     </div>
   </section>
 

@@ -239,7 +239,8 @@ export class Renderer {
     ctx.font = `${Math.round(r * 1.1)}px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(it.kind === "coffee" ? "☕" : "📄", cx, cy + 1);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(it.kind === "coffee" ? "☕\uFE0F" : "📄", cx, cy + 1);
   }
 
   // קלף קורס מצויר מראש ונשמר במטמון
@@ -310,6 +311,71 @@ export class Renderer {
     ctx.textBaseline = "middle";
     const start = midY - ((fit.lines.length - 1) * lh) / 2;
     fit.lines.forEach((line, i) => ctx.fillText(line, x, start + i * lh));
+  }
+
+  // ציור קטן למסך החוקים, עם אותן פונקציות ציור של המשחק
+  drawPreview(kind) {
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    this.canvas.width = Math.round(w * dpr);
+    this.canvas.height = Math.round(h * dpr);
+    Object.assign(this, { dpr, w, h, laneW: w / 0.96, ppu: 40, playerY: h / 2 });
+    this.ox = w / 2 - this.laneW / 2;
+    this.playW = this.laneW;
+    const { ctx } = this;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const center = { lane: 0, y: 0 };
+    const text = (str, size, color, y = h / 2) => {
+      ctx.font = `800 ${size}px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.direction = /[\u0590-\u05FF]/.test(str) ? "rtl" : "ltr";
+      ctx.fillStyle = color;
+      ctx.fillText(str, w / 2, y);
+    };
+    if (kind === "course") {
+      this.drawItem({ ...center, kind: "course", type: "dept", id: "pv-prog", name: "יסודות התכנות", credits: 4 }, 0);
+    } else if (kind === "prereq") {
+      this.drawItem({ ...center, kind: "course", type: "dept", id: "pv-adv", name: "תכנות מתקדם", credits: 2 }, 0);
+      ctx.font = `800 20px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.direction = "ltr";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(0,0,0,0.75)";
+      ctx.strokeText("+20", w - 22, 14);
+      ctx.fillStyle = "#ffd166";
+      ctx.fillText("+20", w - 22, 14);
+    } else if (kind === "summary" || kind === "coffee") {
+      this.laneW = w * 1.6;
+      this.ox = w / 2 - this.laneW / 2;
+      this.drawItem({ ...center, kind }, 0);
+    } else if (kind === "obstacle") {
+      this.drawItem({ ...center, kind: "obstacle", label: "מועד ב'", icon: "📝" }, 0);
+    } else if (kind === "controls") {
+      this.laneW = w * 0.9;
+      this.ox = w / 2 - this.laneW / 2;
+      this.drawPlayer({ x: 0, invulnerable: 0, coffee: false });
+      ctx.font = `800 22px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#3355dd";
+      ctx.fillText("◀", 12, h / 2);
+      ctx.fillText("▶", w - 12, h / 2);
+    } else if (kind === "exams") {
+      roundRect(ctx, 4, h / 2 - 18, w - 8, 36, 18);
+      ctx.fillStyle = "#e53e3e";
+      ctx.fill();
+      text("⏰ מבחנים", 15, "#ffffff");
+    } else if (kind === "finish") {
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, Math.min(w, h) / 2 - 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffd166";
+      ctx.fill();
+      text("🎓", 38, "#000");
+    }
   }
 
   drawPlayer(run) {
