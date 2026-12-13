@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f2340">
+  <title>המרוץ לתואר</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- פתיחה -->
+  <section id="screen-start" class="screen active" aria-labelledby="start-title">
+    <div class="panel">
+      <p class="emoji-hero" aria-hidden="true">🎓🏃</p>
+      <h1 id="start-title" data-text="title"></h1>
+      <p class="subtitle" data-text="subtitle"></p>
+      <ul id="instructions" class="instructions"></ul>
+      <form id="start-form" novalidate>
+        <label for="nickname" data-text="nicknameLabel"></label>
+        <input id="nickname" name="nickname" type="text" maxlength="16" autocomplete="off"
+               autocapitalize="off" spellcheck="false" aria-describedby="nickname-hint nickname-error">
+        <p id="nickname-hint" class="hint" data-text="nicknameHint"></p>
+        <p id="nickname-error" class="error" role="alert" hidden></p>
+        <button type="submit" class="btn primary" data-text="start"></button>
+      </form>
+      <button type="button" class="btn link" data-action="board" data-text="leaderboard"></button>
+    </div>
+  </section>
+
+  <!-- משחק -->
+  <section id="screen-game" class="screen" aria-label="משחק">
+    <div class="hud" role="status" aria-live="off">
+      <div class="hud-row">
+        <span class="hud-item"><span data-text="hudScore"></span> <b id="hud-score">0</b></span>
+        <span class="hud-item"><b id="hud-credits">0</b>/128 <span data-text="hudCredits"></span></span>
+        <span class="hud-item" id="hud-energy" aria-label="אנרגיה"></span>
+        <span class="hud-item" id="hud-coffee" aria-label="קפה" hidden>☕</span>
+      </div>
+      <div class="hud-row">
+        <span id="hud-stage" class="hud-stage"></span>
+        <span id="hud-exams" class="hud-exams" data-text="exams" hidden></span>
+        <button type="button" id="btn-pause" class="btn-pause" aria-label="השהיה">⏸</button>
+      </div>
+    </div>
+    <canvas id="game-canvas" aria-label="מסלול המשחק"></canvas>
+    <div id="pause-overlay" class="overlay" hidden>
+      <div class="panel small">
+        <h2 data-text="paused"></h2>
+        <button type="button" id="btn-resume" class="btn primary" data-text="resume"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- סיום -->
+  <section id="screen-end" class="screen" aria-labelledby="end-title">
+    <div class="panel">
+      <h2 id="end-title"></h2>
+      <dl class="results">
+        <div><dt data-text="endScore"></dt><dd id="end-score"></dd></div>
+        <div><dt data-text="endCredits"></dt><dd id="end-credits"></dd></div>
+        <div><dt data-text="endStage"></dt><dd id="end-stage"></dd></div>
+        <div><dt data-text="endBest"></dt><dd id="end-best"></dd></div>
+      </dl>
+      <p id="save-status" class="status" role="status"></p>
+      <button type="button" class="btn primary" data-action="again" data-text="again"></button>
+      <button type="button" class="btn" data-action="board" data-text="leaderboard"></button>
+    </div>
+  </section>
+
+  <!-- לוח מובילים -->
+  <section id="screen-board" class="screen" aria-labelledby="board-title">
+    <div class="panel">
+      <h2 id="board-title" data-text="leaderboard"></h2>
+      <p id="board-status" class="status" role="status"></p>
+      <table class="board">
+        <thead>
+          <tr>
+            <th scope="col" data-text="boardRank"></th>
+            <th scope="col" data-text="boardName"></th>
+            <th scope="col" data-text="boardScore"></th>
+            <th scope="col" data-text="boardCredits"></th>
+          </tr>
+        </thead>
+        <tbody id="board-body"></tbody>
+      </table>
+      <button type="button" class="btn primary" data-action="back" data-text="back"></button>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
