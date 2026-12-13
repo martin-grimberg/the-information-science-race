@@ -35,15 +35,6 @@ HTML, CSS, JavaScript · Canvas · Web Audio API · Firebase (Auth, Firestore, H
 | `firebase.json`, `firestore.rules` | הגדרות Firebase וכללי אבטחה |
 | `tools/check-track.mjs` | בדיקה שהמסלול תקין ושאפשר להגיע ל-128 נ"ז |
 
-## הרצה מקומית
-
-צריך שרת קבצים סטטי, למשל:
-
-```bash
-cd public && python3 -m http.server 8000
-```
-
-ואז לפתוח את http://localhost:8000
 
 ---
 
