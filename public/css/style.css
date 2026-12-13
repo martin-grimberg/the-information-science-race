@@ -64,7 +64,7 @@ body { background: var(--bg) fixed; min-height: 100dvh; }
 }
 .rules-list strong { display: block; font-size: 1rem; margin-bottom: 2px; }
 .rules-list p { margin: 0; font-size: 0.9rem; line-height: 1.4; color: var(--muted); }
-.rule-preview { flex: none; width: 96px; height: 96px; }
+.rule-preview { flex: none; width: 100px; height: 118px; }
 .sticky-actions {
   position: sticky;
   bottom: 0;
@@ -184,6 +184,29 @@ input[type="text"]:focus { outline: none; border-color: var(--accent); }
   color: #fff;
   cursor: pointer;
 }
+
+.toast {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  left: 50%;
+  width: max-content;
+  max-width: min(94vw, 480px);
+  transform: translate(-50%, 6px);
+  padding: 5px 14px;
+  border-radius: 12px;
+  background: rgb(20 22 48 / 0.88);
+  color: #fff;
+  text-align: center;
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast .name { font-size: 1.05rem; font-weight: 700; }
+.toast .meta { font-size: 0.9rem; }
+.toast .pts { display: inline-block; unicode-bidi: isolate; color: #ffd166; font-weight: 800; margin: 0 8px; }
 
 .overlay {
   position: absolute;

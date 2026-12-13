@@ -18,10 +18,10 @@ export const RULES = {
   semesterSeconds: 20,
   examSeconds: 5,
   ceremonySeconds: 10,
-  examSpeedFactor: 1.3,
+  examSpeedFactor: 1.2,
   // מהירות בסיסית לכל סמסטר, ביחידות מסלול לשנייה
-  semesterSpeeds: [4.0, 4.4, 4.8, 5.2, 5.6, 6.0],
-  ceremonySpeed: 3.5,
+  semesterSpeeds: [3.0, 3.3, 3.6, 3.9, 4.2, 4.5],
+  ceremonySpeed: 3.0,
   summariesPerSemester: [7, 7, 7, 7, 6, 6], // 40 בסך הכול
   coffeesPerSemester: 1, // 6 בסך הכול
   trackSeed: 20262027, // זרע קבוע: המסלול זהה לכולם
@@ -229,5 +229,6 @@ export const TEXTS = {
   summary: "סיכום של חבר",
   coffee: "קפה",
   prereqToast: "בונוס דרישות קדם!",
+  collected: "נאסף:",
   shieldToast: "הקפה הציל אותך!",
 };

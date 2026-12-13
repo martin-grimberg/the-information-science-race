@@ -30,11 +30,13 @@ function wrap(ctx, text, maxW) {
   return lines;
 }
 
-function fitText(ctx, text, maxW, maxLines, maxSize, minSize, weight = "700") {
+// הגופן הגדול ביותר שבו הטקסט נכנס ברוחב, במספר השורות ובגובה הנתונים
+function fitText(ctx, text, maxW, maxLines, maxSize, minSize, weight = "700", maxH = Infinity) {
   for (let size = maxSize; size >= minSize; size--) {
     ctx.font = `${weight} ${size}px ${FONT}`;
     const lines = wrap(ctx, text, maxW);
-    if (lines.length <= maxLines && lines.every((l) => ctx.measureText(l).width <= maxW)) {
+    const fitsHeight = lines.length * size * 1.12 <= maxH;
+    if (lines.length <= maxLines && fitsHeight && lines.every((l) => ctx.measureText(l).width <= maxW)) {
       return { size, lines };
     }
   }
@@ -72,6 +74,8 @@ export class Renderer {
   }
 
   laneX(x) { return this.ox + this.laneW * (x + 0.5); }
+  // עיגול לפיקסל שלם של המסך. ציור במיקום חלקי מטשטש טקסט בזמן תנועה
+  snap(v) { return Math.round(v * this.dpr) / this.dpr; }
   screenY(y, d) { return this.playerY - (y - d) * this.ppu; }
 
   addFloater(text, color) {
@@ -105,7 +109,7 @@ export class Renderer {
 
     // קווי נתיבים מקווקווים שזזים עם המרחק
     const dash = 1.6 * this.ppu;
-    const offset = (d * this.ppu) % (dash * 2);
+    const offset = this.snap((d * this.ppu) % (dash * 2));
     ctx.fillStyle = theme.lane;
     for (let l = 1; l < 3; l++) {
       const x = this.ox + this.laneW * l - 2;
@@ -198,17 +202,18 @@ export class Renderer {
 
   drawItem(it, d) {
     const { ctx } = this;
-    const cx = this.laneX(it.lane);
-    const cy = this.screenY(it.y, d);
+    const cx = this.snap(this.laneX(it.lane));
+    const cy = this.snap(this.screenY(it.y, d));
     if (it.kind === "course") {
       const img = this.cardImage(it);
-      ctx.drawImage(img.canvas, cx - img.w / 2, cy - img.h / 2, img.w, img.h);
+      // גודל מדויק בפיקסלים של המסך, בלי שינוי קנה מידה בזמן הציור
+      ctx.drawImage(img.canvas, this.snap(cx - img.w / 2), this.snap(cy - img.h / 2), img.w, img.h);
       return;
     }
     if (it.kind === "obstacle") {
       if (it.hit) ctx.globalAlpha = 0.35;
-      const w = this.laneW * 0.78;
-      const h = Math.max(this.ppu * 1.05, 40);
+      const w = Math.round(this.laneW * 0.86);
+      const h = Math.round(Math.max(this.ppu * 1.2, 64));
       roundRect(ctx, cx - w / 2, cy - h / 2, w, h, 10);
       ctx.fillStyle = "#3a1f2b";
       ctx.fill();
@@ -218,12 +223,14 @@ export class Renderer {
       ctx.textAlign = "center";
       ctx.direction = "rtl";
       ctx.textBaseline = "middle";
-      const iconSize = Math.round(Math.min(h * 0.42, this.laneW * 0.2));
+      const fit = fitText(ctx, it.label, w - 10, 2, Math.round(Math.max(13, this.laneW * 0.11)), 11);
+      const two = fit.lines.length > 1;
+      const iconSize = Math.round(Math.min(h * (two ? 0.27 : 0.34), this.laneW * 0.2));
       ctx.font = `${iconSize}px ${FONT}`;
-      ctx.fillText(it.icon, cx, cy - h * 0.18);
-      const fit = fitText(ctx, it.label, w - 10, 1, Math.round(this.laneW * 0.1), 9);
+      ctx.fillText(it.icon, cx, this.snap(cy - h * (two ? 0.3 : 0.2)));
+      ctx.font = `700 ${fit.size}px ${FONT}`;
       ctx.fillStyle = "#ffffff";
-      ctx.fillText(fit.lines[0], cx, cy + h * 0.25);
+      this.drawLines(ctx, fit, cx, this.snap(cy + h * (two ? 0.16 : 0.22)));
       ctx.globalAlpha = 1;
       return;
     }
@@ -246,16 +253,16 @@ export class Renderer {
   // קלף קורס מצויר מראש ונשמר במטמון
   cardImage(it) {
     const big = it.credits >= 4;
-    const w = this.laneW * (big ? 0.96 : 0.86);
-    const h = Math.max(itemHalfH(it) * 2 * this.ppu * 0.95, big ? 84 : 70);
+    const w = Math.round(this.laneW * (big ? 0.98 : 0.92));
+    const h = Math.round(Math.max(itemHalfH(it) * 2 * this.ppu * 0.95, big ? 104 : 88));
     const key = `${it.id}|${Math.round(w)}|${Math.round(h)}`;
     const cached = this.cardCache.get(key);
     if (cached) return cached;
 
     const c = document.createElement("canvas");
     const pad = 8;
-    c.width = Math.round((w + pad * 2) * this.dpr);
-    c.height = Math.round((h + pad * 2) * this.dpr);
+    c.width = Math.ceil((w + pad * 2) * this.dpr);
+    c.height = Math.ceil((h + pad * 2) * this.dpr);
     const ctx = c.getContext("2d");
     ctx.scale(this.dpr, this.dpr);
     ctx.translate(pad, pad);
@@ -277,7 +284,7 @@ export class Renderer {
     ctx.textAlign = "center";
     ctx.fillStyle = type.text;
     const badge = `${it.credits} נ"ז`;
-    const badgeSize = Math.round(Math.max(10, Math.min(w * 0.11, 14)));
+    const badgeSize = Math.round(Math.max(12, Math.min(w * 0.12, 15)));
     // שורה תחתונה: נ"ז
     ctx.font = `800 ${badgeSize}px ${FONT}`;
     ctx.textBaseline = "bottom";
@@ -287,7 +294,7 @@ export class Renderer {
     const textTop = 6;
     const textBottom = h - badgeSize - 8;
     if (it.type === "general" || it.type === "worlds") {
-      const fit = fitText(ctx, it.name, w - 12, 2, Math.round(Math.min(w * 0.15, 20)), 10, "800");
+      const fit = fitText(ctx, it.name, w - 12, 2, Math.round(Math.min(w * 0.17, 22)), 13, "800", textBottom - textTop);
       this.drawLines(ctx, fit, w / 2, (textTop + textBottom) / 2);
     } else {
       let top = textTop;
@@ -297,11 +304,10 @@ export class Renderer {
         ctx.fillText(type.label, w / 2, top);
         top += badgeSize + 2;
       }
-      const maxLines = Math.max(2, Math.floor((textBottom - top) / 13));
-      const fit = fitText(ctx, it.name, w - 10, Math.min(3, maxLines), Math.round(Math.min(w * 0.13, big ? 17 : 15)), 9);
+      const fit = fitText(ctx, it.name, w - 10, 3, Math.round(Math.min(w * 0.15, big ? 20 : 18)), 11, "800", textBottom - top);
       this.drawLines(ctx, fit, w / 2, (top + textBottom) / 2);
     }
-    const img = { canvas: c, w: w + pad * 2, h: h + pad * 2 };
+    const img = { canvas: c, w: c.width / this.dpr, h: c.height / this.dpr };
     this.cardCache.set(key, img);
     return img;
   }
@@ -454,7 +460,7 @@ export class Renderer {
       const y = this.playerY - 70 - f.age * 70 - i * 26;
       ctx.globalAlpha = Math.max(0, 1 - f.age / 1.1);
       ctx.direction = f.dir;
-      ctx.font = `800 ${Math.round(Math.max(16, this.laneW * 0.13))}px ${FONT}`;
+      ctx.font = `800 ${Math.round(Math.max(20, this.laneW * 0.15))}px ${FONT}`;
       ctx.lineWidth = 4;
       ctx.strokeStyle = "rgba(0,0,0,0.8)";
       ctx.strokeText(f.text, x, y);
@@ -468,26 +474,23 @@ export class Renderer {
     if (!this.banner) return;
     const b = this.banner;
     b.age += dt;
-    if (b.age > 2.2) { this.banner = null; return; }
+    if (b.age > 1.8) { this.banner = null; return; }
     const { ctx } = this;
-    const a = b.age < 0.2 ? b.age / 0.2 : b.age > 1.7 ? (2.2 - b.age) / 0.5 : 1;
+    const a = b.age < 0.15 ? b.age / 0.15 : b.age > 1.4 ? (1.8 - b.age) / 0.4 : 1;
     ctx.globalAlpha = Math.max(0, a);
-    const cy = this.topInset + (this.playerY - this.topInset) * 0.38;
-    const w = Math.min(this.w - 24, 420);
-    roundRect(ctx, (this.w - w) / 2, cy - 44, w, b.sub ? 88 : 64, 14);
+    const text = b.sub ? `${b.text} · ${b.sub}` : b.text;
+    ctx.font = `800 ${Math.round(Math.min(18, this.playW * 0.05))}px ${FONT}`;
+    ctx.direction = "rtl";
+    const w = Math.min(this.playW - 16, ctx.measureText(text).width + 32);
+    const x = this.snap(this.ox + (this.playW - w) / 2);
+    const y = this.snap(this.topInset + 6);
+    roundRect(ctx, x, y, w, 30, 15);
     ctx.fillStyle = "rgba(20,22,48,0.85)";
     ctx.fill();
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
-    ctx.direction = "rtl";
     ctx.textBaseline = "middle";
-    ctx.font = `800 ${Math.round(Math.min(26, w * 0.07))}px ${FONT}`;
-    ctx.fillText(b.text, this.w / 2, cy - (b.sub ? 12 : 0) - 12);
-    if (b.sub) {
-      ctx.font = `600 ${Math.round(Math.min(17, w * 0.045))}px ${FONT}`;
-      ctx.fillStyle = "#ffd166";
-      ctx.fillText(b.sub, this.w / 2, cy + 22);
-    }
+    ctx.fillText(text, this.snap(x + w / 2), y + 15);
     ctx.globalAlpha = 1;
   }
 }
