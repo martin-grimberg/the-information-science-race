@@ -2,6 +2,7 @@
 import { TEXTS, STAGES, RULES } from "./content.js";
 import { GameRun } from "./game.js";
 import { Renderer } from "./render.js";
+import { initFirebase, saveScore, loadBoard } from "./leaderboard.js";
 
 const $ = (id) => document.getElementById(id);
 const NICK_KEY = "race.nickname";
@@ -75,6 +76,7 @@ let rafId = 0;
 let lastStage = -1;
 let lastExam = false;
 let endTimer = 0;
+let ending = false; // הסוף כבר נקבע לריצה הזו
 const hud = { score: -1, credits: -1, energy: -1, coffee: null };
 
 function layout() {
@@ -87,6 +89,7 @@ function startRun() {
   cancelAnimationFrame(rafId);
   clearTimeout(endTimer);
   run = new GameRun();
+  ending = false;
   paused = false;
   lastStage = -1;
   lastExam = false;
@@ -109,7 +112,8 @@ function frame(now) {
     updateHud();
     renderer.draw(run, paused ? 0 : dt);
   }
-  if (run && run.over && !endTimer) {
+  if (run && run.over && !ending) {
+    ending = true;
     endTimer = setTimeout(() => showEnd(run.result()), run.finished ? 1600 : 1100);
   }
   if (currentScreen === "game") rafId = requestAnimationFrame(frame);
@@ -197,8 +201,11 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) pause
 window.addEventListener("blur", pause);
 
 // ---------- סיום ----------
-function showEnd(result) {
+let endToken = 0;
+
+async function showEnd(result) {
   endTimer = 0;
+  const token = ++endToken;
   const prevBest = Number(storageGet(BEST_KEY)) || 0;
   const best = Math.max(prevBest, result.score);
   storageSet(BEST_KEY, String(best));
@@ -208,16 +215,55 @@ function showEnd(result) {
   $("end-credits").textContent = `${result.credits} / 128`;
   $("end-stage").textContent = STAGES[result.stage - 1].name;
   $("end-best").textContent = best;
-  $("save-status").textContent = "";
+  $("save-status").textContent = TEXTS.saving;
   showScreen("end");
   document.querySelector('#screen-end [data-action="again"]').focus();
+
+  const saved = await saveScore(nickname, result);
+  if (token !== endToken) return; // כבר התחיל סיבוב חדש
+  if (saved.status === "offline") {
+    $("save-status").textContent = TEXTS.notSaved;
+    return;
+  }
+  const allBest = Math.max(best, saved.best ?? 0);
+  storageSet(BEST_KEY, String(allBest));
+  $("end-best").textContent = allBest;
+  $("save-status").textContent = saved.status === "saved" ? TEXTS.saved : TEXTS.notBetter;
+}
+
+// ---------- לוח מובילים ----------
+let boardToken = 0;
+
+async function showBoard() {
+  const token = ++boardToken;
+  showScreen("board");
+  const body = $("board-body");
+  body.replaceChildren();
+  $("board-status").textContent = TEXTS.boardLoading;
+  const board = await loadBoard();
+  if (token !== boardToken) return;
+  if (!board) {
+    $("board-status").textContent = TEXTS.boardOffline;
+    return;
+  }
+  $("board-status").textContent = board.rows.length ? "" : TEXTS.boardEmpty;
+  board.rows.forEach((row, i) => {
+    const tr = document.createElement("tr");
+    if (row.uid === board.uid) tr.className = "me";
+    for (const value of [i + 1, row.nickname, row.score, row.credits]) {
+      const td = document.createElement("td");
+      td.textContent = value; // כינויים רק עם textContent
+      tr.append(td);
+    }
+    body.append(tr);
+  });
 }
 
 document.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-action]");
   if (!btn) return;
   const action = btn.dataset.action;
-  if (action === "board") showScreen("board");
+  if (action === "board") showBoard();
   else if (action === "back") showScreen(previousScreen === "board" ? "start" : previousScreen);
   else if (action === "again") startRun();
 });
@@ -226,3 +272,6 @@ document.addEventListener("click", (e) => {
 if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
   Object.defineProperty(window, "__race", { get: () => ({ run, paused, screen: currentScreen }) });
 }
+
+// מתחברים ל-Firebase ברקע כבר בטעינה, כדי שהשמירה בסוף תהיה מהירה
+initFirebase();

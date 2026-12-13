@@ -1,0 +1,4 @@
+# קבצים ש-Firebase CLI יוצר מקומית
+*-debug.log
+.firebase/
+node_modules/
