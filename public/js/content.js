@@ -246,4 +246,8 @@ export const TEXTS = {
   prereqToast: "בונוס דרישות קדם!",
   collected: "נאסף:",
   shieldToast: "הקפה הציל אותך!",
+  soundOn: "צלילים פועלים",
+  soundOff: "צלילים כבויים",
+  soundOnLabel: "כיבוי צלילים",
+  soundOffLabel: "הפעלת צלילים",
 };
