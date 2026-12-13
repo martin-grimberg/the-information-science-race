@@ -228,6 +228,7 @@ input[type="text"]:focus { outline: none; border-color: var(--mid-green); box-sh
   color: var(--mint);
   cursor: pointer;
 }
+.btn-sound { margin-inline-start: 0; }
 
 .toast {
   position: absolute;
@@ -262,7 +263,9 @@ input[type="text"]:focus { outline: none; border-color: var(--mid-green); box-sh
   justify-content: center;
   background: rgb(0 20 8 / 0.6);
 }
-.overlay[hidden] { display: none; }
+.overlay[hidden],
+.btn[hidden],
+.btn-pause[hidden] { display: none; }
 
 @media (max-width: 400px) {
   h1 { font-size: 1.85rem; }

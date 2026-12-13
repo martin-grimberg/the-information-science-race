@@ -21,6 +21,7 @@ public/                  כל קובצי המשחק. רק התיקייה הזו 
   js/track.js            בניית המסלול הקבוע
   js/game.js             לוגיקת המשחק: תנועה, איסוף, פגיעות וניקוד
   js/render.js           ציור המשחק על Canvas
+  js/audio.js            מוזיקה וצלילים, נוצרים בדפדפן בלי קובצי שמע
   js/main.js             מסכים, קלט ולולאת המשחק
   js/leaderboard.js      כניסה אנונימית, שמירת תוצאה ולוח מובילים
   js/firebase-config.js  הגדרות ה-Web של Firebase

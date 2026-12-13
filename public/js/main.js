@@ -3,6 +3,7 @@ import { TEXTS, STAGES, RULES, RULES_SCREEN, COLORS } from "./content.js";
 import { GameRun } from "./game.js";
 import { Renderer } from "./render.js";
 import { initFirebase, saveScore, loadBoard } from "./leaderboard.js";
+import { sound } from "./audio.js";
 
 const $ = (id) => document.getElementById(id);
 const NICK_KEY = "race.nickname";
@@ -158,6 +159,11 @@ function startRun() {
   updateHud();
   lastTime = performance.now();
   rafId = requestAnimationFrame(frame);
+  // הלחיצה על "יוצאים לדרך!" או "עוד סיבוב" מאפשרת לדפדפן להשמיע קול
+  sound.unlock();
+  sound.setExam(false);
+  sound.resume();
+  sound.startMusic();
 }
 
 function frame(now) {
@@ -181,22 +187,43 @@ function handleEvents() {
     if (ev.type === "course") {
       showToast(`${TEXTS.collected} ${ev.name}`, `${ev.credits} נ"ז${ev.bonus ? ` · ${TEXTS.prereqToast}` : ""}`, ev.points);
       renderer.addFloater(`+${ev.points}`, COLORS.gold);
-    } else if (ev.type === "score") renderer.addFloater(`+${ev.points}`, COLORS.gold);
-    else if (ev.type === "coffee") renderer.addFloater("☕\uFE0F", COLORS.goldLight);
-    else if (ev.type === "shield") renderer.addFloater(TEXTS.shieldToast, COLORS.goldLight);
-    else if (ev.type === "hit") {
+      sound.play("course", { credits: ev.credits });
+      if (ev.bonus) sound.play("bonus");
+    } else if (ev.type === "score") {
+      renderer.addFloater(`+${ev.points}`, COLORS.gold);
+      sound.play("summary");
+    } else if (ev.type === "coffee") {
+      renderer.addFloater("☕\uFE0F", COLORS.goldLight);
+      sound.play("coffee");
+    } else if (ev.type === "shield") {
+      renderer.addFloater(TEXTS.shieldToast, COLORS.goldLight);
+      sound.play("shield");
+    } else if (ev.type === "hit") {
       renderer.addFloater("💥", COLORS.danger);
+      sound.play("hit");
       if (navigator.vibrate) navigator.vibrate(80);
-    } else if (ev.type === "extraSeminar") renderer.addFloater(TEXTS.extraSeminar, COLORS.goldLight);
-    else if (ev.type === "finish") renderer.addFloater(`+${ev.points}`, COLORS.gold);
+    } else if (ev.type === "extraSeminar") {
+      renderer.addFloater(TEXTS.extraSeminar, COLORS.goldLight);
+      sound.play("extraSeminar");
+    } else if (ev.type === "finish") {
+      renderer.addFloater(`+${ev.points}`, COLORS.gold);
+      sound.stopMusic();
+      sound.play("finish");
+    } else if (ev.type === "over") {
+      sound.stopMusic();
+      sound.play("over");
+    }
   }
   const stage = run.stageIndex;
   if (stage !== lastStage) {
+    const first = lastStage === -1;
     lastStage = stage;
-    const sub = stage === STAGES.length - 1 ? "🎓" : null;
-    renderer.showBanner(STAGES[stage].name, sub);
+    const ceremony = stage === STAGES.length - 1;
+    renderer.showBanner(STAGES[stage].name, ceremony ? "🎓" : null);
+    if (ceremony && !first) sound.play("ceremony");
   }
   if (run.exam && !lastExam) renderer.showBanner(TEXTS.exams, TEXTS.examsSub);
+  if (run.exam !== lastExam) sound.setExam(run.exam);
   lastExam = run.exam;
 }
 
@@ -221,7 +248,9 @@ document.addEventListener("keydown", (e) => {
   if (currentScreen !== "game" || !run) return;
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
     e.preventDefault();
-    if (!paused) run.move(e.key === "ArrowRight" ? +1 : -1);
+    if (!paused) moveLane(e.key === "ArrowRight" ? +1 : -1);
+  } else if (e.key === "m" || e.key === "M" || e.key === "מ") {
+    sound.toggle();
   } else if (e.key === "Escape" || e.key === "p" || e.key === "P" || e.key === " ") {
     e.preventDefault();
     if (paused) resume(); else pause();
@@ -234,8 +263,14 @@ $("screen-game").addEventListener("pointerdown", (e) => {
   if (e.target.closest("button, .overlay")) return;
   e.preventDefault();
   const rect = canvas.getBoundingClientRect();
-  run.move(e.clientX >= rect.left + rect.width / 2 ? +1 : -1);
+  moveLane(e.clientX >= rect.left + rect.width / 2 ? +1 : -1);
 });
+
+function moveLane(dir) {
+  const before = run.targetLane;
+  run.move(dir);
+  if (run.targetLane !== before) sound.play("lane");
+}
 $("screen-game").addEventListener("contextmenu", (e) => e.preventDefault());
 
 function pause() {
@@ -243,12 +278,14 @@ function pause() {
   paused = true;
   $("pause-overlay").hidden = false;
   $("btn-resume").focus();
+  sound.pause();
 }
 function resume() {
   if (!paused) return;
   paused = false;
   $("pause-overlay").hidden = true;
   lastTime = performance.now();
+  sound.resume();
 }
 $("btn-pause").addEventListener("click", pause);
 $("btn-resume").addEventListener("click", resume);
@@ -262,6 +299,7 @@ let endToken = 0;
 
 async function showEnd(result) {
   endTimer = 0;
+  sound.stopMusic();
   const token = ++endToken;
   const prevBest = Number(storageGet(BEST_KEY)) || 0;
   const best = Math.max(prevBest, result.score);
@@ -325,11 +363,32 @@ document.addEventListener("click", (e) => {
   else if (action === "go") { if (acceptNickname()) startRun(); }
   else if (action === "back") showScreen(previousScreen === "board" ? "start" : previousScreen);
   else if (action === "again") startRun();
+  else if (action === "sound") {
+    sound.unlock();
+    sound.toggle();
+    if (currentScreen === "game") btn.blur(); // שרווח לא ילחץ עליו שוב
+  }
 });
+
+// כפתורי הצליל (במסך הפתיחה ובשורת המצב) תמיד מראים את המצב הנוכחי
+function updateSoundButtons(on) {
+  for (const btn of document.querySelectorAll('[data-action="sound"]')) {
+    btn.setAttribute("aria-pressed", String(on));
+    btn.setAttribute("aria-label", on ? TEXTS.soundOnLabel : TEXTS.soundOffLabel);
+    const icon = on ? "🔊" : "🔇";
+    btn.textContent = btn.dataset.long ? `${icon} ${on ? TEXTS.soundOn : TEXTS.soundOff}` : icon;
+    btn.hidden = !sound.available;
+  }
+}
+sound.onChange(updateSoundButtons);
+updateSoundButtons(sound.enabled);
 
 // לבדיקות אוטומטיות בשרת מקומי בלבד. לא קיים באתר המפורסם
 if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
-  Object.defineProperty(window, "__race", { get: () => ({ run, paused, screen: currentScreen }) });
+  Object.defineProperty(window, "__race", { get: () => ({
+    run, paused, screen: currentScreen,
+    sound: { enabled: sound.enabled, music: sound.musicOn, exam: sound.exam, state: sound.ctx?.state ?? null },
+  }) });
 }
 
 // כשגופן Rubik נטען, מציירים מחדש את הקלפים ואת ציורי מסך החוקים
