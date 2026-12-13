@@ -1,5 +1,5 @@
 // ניהול המסכים, הכינוי, לולאת המשחק והקלט
-import { TEXTS, STAGES, RULES } from "./content.js";
+import { TEXTS, STAGES, RULES, RULES_SCREEN, COLORS } from "./content.js";
 import { GameRun } from "./game.js";
 import { Renderer } from "./render.js";
 import { initFirebase, saveScore, loadBoard } from "./leaderboard.js";
@@ -50,21 +50,54 @@ nickInput.value = storageGet(NICK_KEY) ?? "";
 
 let nickname = "";
 
-$("start-form").addEventListener("submit", (e) => {
-  e.preventDefault();
+// בודק את הכינוי שבשדה. אם אינו תקין, חוזר למסך הפתיחה ומציג שגיאה
+function acceptNickname() {
   const nick = cleanNickname(nickInput.value);
   const err = $("nickname-error");
   if (!nick) {
+    showScreen("start");
     err.textContent = TEXTS.nicknameError;
     err.hidden = false;
     nickInput.focus();
-    return;
+    return false;
   }
   err.hidden = true;
   nickname = nick;
   storageSet(NICK_KEY, nick);
-  startRun();
+  return true;
+}
+
+// המשחק מתחיל במסך החוקים, ומשם יוצאים לדרך
+$("start-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (acceptNickname()) showRules();
 });
+
+// ---------- מסך החוקים ----------
+const rulesList = $("rules-list");
+for (const rule of RULES_SCREEN) {
+  const li = document.createElement("li");
+  const pv = document.createElement("canvas");
+  pv.className = `rule-preview preview-${rule.preview}`;
+  pv.dataset.preview = rule.preview;
+  pv.setAttribute("aria-hidden", "true");
+  const body = document.createElement("div");
+  const title = document.createElement("strong");
+  title.textContent = rule.title;
+  const text = document.createElement("p");
+  text.textContent = rule.text;
+  body.append(title, text);
+  li.append(pv, body);
+  rulesList.append(li);
+}
+
+function showRules() {
+  showScreen("rules");
+  for (const pv of rulesList.querySelectorAll("canvas")) {
+    new Renderer(pv).drawPreview(pv.dataset.preview);
+  }
+  $("btn-go").focus();
+}
 
 // ---------- לולאת המשחק ----------
 const canvas = $("game-canvas");
@@ -81,7 +114,30 @@ const hud = { score: -1, credits: -1, energy: -1, coffee: null };
 
 function layout() {
   if (currentScreen !== "game") return;
-  renderer.resize(document.querySelector(".hud").offsetHeight);
+  const hudH = document.querySelector(".hud").offsetHeight;
+  $("screen-game").style.setProperty("--hud-h", `${hudH}px`);
+  renderer.resize(hudH);
+}
+
+// הודעה קצרה בראש המסך עם שם הקורס שנאסף
+let toastTimer = 0;
+function showToast(name, meta, points) {
+  const el = $("toast");
+  const line1 = document.createElement("div");
+  line1.className = "name";
+  line1.textContent = name;
+  const line2 = document.createElement("div");
+  line2.className = "meta";
+  line2.textContent = meta;
+  const pts = document.createElement("span");
+  pts.className = "pts";
+  pts.dir = "ltr";
+  pts.textContent = `+${points}`;
+  line2.append(pts);
+  el.replaceChildren(line1, line2);
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1600);
 }
 window.addEventListener("resize", layout);
 
@@ -95,6 +151,7 @@ function startRun() {
   lastExam = false;
   Object.assign(hud, { score: -1, credits: -1, energy: -1, coffee: null });
   renderer.floaters = [];
+  $("toast").classList.remove("show");
   $("pause-overlay").hidden = true;
   showScreen("game");
   layout();
@@ -122,16 +179,16 @@ function frame(now) {
 function handleEvents() {
   for (const ev of run.events.splice(0)) {
     if (ev.type === "course") {
-      renderer.addFloater(`+${ev.points}`, ev.bonus ? "#ffd166" : "#ffffff");
-      if (ev.bonus) renderer.addFloater(TEXTS.prereqToast, "#ffd166");
-    } else if (ev.type === "score") renderer.addFloater(`+${ev.points}`, "#fff8d6");
-    else if (ev.type === "coffee") renderer.addFloater("☕", "#f6d7b0");
-    else if (ev.type === "shield") renderer.addFloater(TEXTS.shieldToast, "#f6d7b0");
+      showToast(`${TEXTS.collected} ${ev.name}`, `${ev.credits} נ"ז${ev.bonus ? ` · ${TEXTS.prereqToast}` : ""}`, ev.points);
+      renderer.addFloater(`+${ev.points}`, COLORS.gold);
+    } else if (ev.type === "score") renderer.addFloater(`+${ev.points}`, COLORS.gold);
+    else if (ev.type === "coffee") renderer.addFloater("☕\uFE0F", COLORS.goldLight);
+    else if (ev.type === "shield") renderer.addFloater(TEXTS.shieldToast, COLORS.goldLight);
     else if (ev.type === "hit") {
-      renderer.addFloater("💥", "#ff6b6b");
+      renderer.addFloater("💥", COLORS.danger);
       if (navigator.vibrate) navigator.vibrate(80);
-    } else if (ev.type === "extraSeminar") renderer.addFloater(TEXTS.extraSeminar, "#e2e8f0");
-    else if (ev.type === "finish") renderer.addFloater(`+${ev.points}`, "#ffd166");
+    } else if (ev.type === "extraSeminar") renderer.addFloater(TEXTS.extraSeminar, COLORS.goldLight);
+    else if (ev.type === "finish") renderer.addFloater(`+${ev.points}`, COLORS.gold);
   }
   const stage = run.stageIndex;
   if (stage !== lastStage) {
@@ -264,6 +321,8 @@ document.addEventListener("click", (e) => {
   if (!btn) return;
   const action = btn.dataset.action;
   if (action === "board") showBoard();
+  else if (action === "rules") showRules();
+  else if (action === "go") { if (acceptNickname()) startRun(); }
   else if (action === "back") showScreen(previousScreen === "board" ? "start" : previousScreen);
   else if (action === "again") startRun();
 });
@@ -271,6 +330,16 @@ document.addEventListener("click", (e) => {
 // לבדיקות אוטומטיות בשרת מקומי בלבד. לא קיים באתר המפורסם
 if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
   Object.defineProperty(window, "__race", { get: () => ({ run, paused, screen: currentScreen }) });
+}
+
+// כשגופן Rubik נטען, מציירים מחדש את הקלפים ואת ציורי מסך החוקים
+if (document.fonts) {
+  document.fonts.load('700 16px "Rubik"').then(() => document.fonts.ready).then(() => {
+    renderer.cardCache.clear();
+    if (currentScreen === "rules") {
+      for (const pv of rulesList.querySelectorAll("canvas")) new Renderer(pv).drawPreview(pv.dataset.preview);
+    }
+  }).catch(() => { /* בלי הגופן: נשארים עם גופן המערכת */ });
 }
 
 // מתחברים ל-Firebase ברקע כבר בטעינה, כדי שהשמירה בסוף תהיה מהירה

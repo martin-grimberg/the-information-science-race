@@ -3,15 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f2340">
+  <meta name="theme-color" content="#00280F">
   <title>המרוץ לתואר</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&amp;display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <!-- פתיחה -->
   <section id="screen-start" class="screen active" aria-labelledby="start-title">
     <div class="panel">
-      <p class="emoji-hero" aria-hidden="true">🎓🏃</p>
+      <svg class="hero" viewBox="0 0 84 84" aria-hidden="true">
+        <defs>
+          <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#E5DC8D"/><stop offset=".5" stop-color="#EAB941"/><stop offset="1" stop-color="#887029"/>
+          </linearGradient>
+        </defs>
+        <circle cx="42" cy="42" r="40" fill="url(#gold)"/>
+        <circle cx="42" cy="42" r="33" fill="#004128"/>
+        <path d="M42 26 L66 38 L42 50 L18 38 Z" fill="#F5FAF0"/>
+        <path d="M28 43 v9 c0 4 6.5 7 14 7 s14-3 14-7 v-9 l-14 7 z" fill="#F5FAF0"/>
+        <path d="M42 38 L60 46 v10" stroke="#EAB941" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="60" cy="58" r="3.5" fill="#EAB941"/>
+      </svg>
       <h1 id="start-title" data-text="title"></h1>
       <p class="subtitle" data-text="subtitle"></p>
       <ul id="instructions" class="instructions"></ul>
@@ -23,7 +38,23 @@
         <p id="nickname-error" class="error" role="alert" hidden></p>
         <button type="submit" class="btn primary" data-text="start"></button>
       </form>
-      <button type="button" class="btn link" data-action="board" data-text="leaderboard"></button>
+      <div class="links">
+        <button type="button" class="btn link" data-action="rules" data-text="howToPlay"></button>
+        <button type="button" class="btn link" data-action="board" data-text="leaderboard"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- חוקים -->
+  <section id="screen-rules" class="screen" aria-labelledby="rules-title">
+    <div class="panel wide">
+      <h2 id="rules-title" data-text="rulesTitle"></h2>
+      <p class="subtitle" data-text="rulesIntro"></p>
+      <ul id="rules-list" class="rules-list"></ul>
+      <div class="sticky-actions">
+        <button type="button" id="btn-go" class="btn primary" data-action="go" data-text="go"></button>
+        <button type="button" class="btn" data-action="back" data-text="back"></button>
+      </div>
     </div>
   </section>
 
@@ -43,6 +74,7 @@
       </div>
     </div>
     <canvas id="game-canvas" aria-label="מסלול המשחק"></canvas>
+    <div id="toast" class="toast" aria-live="polite"></div>
     <div id="pause-overlay" class="overlay" hidden>
       <div class="panel small">
         <h2 data-text="paused"></h2>

@@ -30,7 +30,9 @@ firebase.json            הגדרות Hosting ו-Firestore
 firestore.rules          כללי האבטחה של לוח המובילים
 ```
 
-אין framework ואין שלב בנייה: HTML, CSS ו-JavaScript רגילים. את Firebase SDK הדפדפן טוען כמודולים מ-`www.gstatic.com`.
+אין framework ואין שלב בנייה: HTML, CSS ו-JavaScript רגילים. את Firebase SDK הדפדפן טוען כמודולים מ-`www.gstatic.com`, ואת הגופן Rubik מ-Google Fonts. אם הגופן לא נטען, המשחק משתמש בגופן המערכת.
+
+העיצוב משתמש בפלטת הצבעים של בר-אילן (ירוק, לבן מנטה, תכלת וזהב), בלי הלוגו של האוניברסיטה.
 
 ## בדיקת המסלול
 
